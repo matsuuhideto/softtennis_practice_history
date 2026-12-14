@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ソフトテニス練習ノート</title>
+<meta name="claude:search" content="ソフトテニスの練習時間を記録するノートアプリ。タイマー、インターバルタイマー、ストップウォッチで練習を計り、簡易版（カテゴリごとの分数）か詳細版（一本打ち・三本打ちなどメニューごとの分数とカテゴリ合計）で記録する。チーム独自の練習メニューを追加でき、フットワーク・サーブ・レシーブにはおすすめ練習がメニューとして入っていて、選ぶとタイマーに目安時間がセットされる。青いコート風のタイマー画面の部活練習ログ。">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d4f91">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="練習ノート">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1726);--ink:light-dark(#14202f,#eaf0f7);--mute:light-dark(#5b6878,#9fb0c4);--line:light-dark(#d8dfe8,#26374e);--card:light-dark(#f2f5f9,#14233a);--court:#1d4f91;--courtd:#163d71;--acc:#e4572e;--acct:light-dark(#c2401b,#ff8a66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.25;margin:0}h2{font-size:clamp(22px,3.4vw,30px);font-weight:900;margin-bottom:6px}h3{font-size:18px}
+p{margin:0}.mute{color:var(--mute);font-size:14px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:700}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}button.s{min-height:36px;padding:0 10px;font-size:14px}
+input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;width:100%}
+label{font-weight:700;font-size:14px;display:block;margin-bottom:4px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}.num{font-family:"Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;background:var(--card);flex-wrap:wrap}.seg button{border:0;background:none}.seg button[aria-pressed=true]{background:var(--court);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--court);color:#fff}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px;flex-wrap:wrap}
+header h1{font-size:clamp(22px,4vw,30px);font-weight:900}#sync{font-size:13px;opacity:.9}
+nav{background:var(--courtd);position:sticky;top:0;z-index:5}
+nav .wrap{display:flex;gap:2px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 14px;font-weight:700;border-bottom:3px solid transparent;opacity:.75}
+nav a[aria-current=page]{border-color:var(--acc);opacity:1}
+main section{display:none;padding-block:20px 56px}main section.on{display:block}
+</style>
+<header><div class="wrap"><h1>ソフトテニス練習ノート</h1><span id="sync">この端末に保存</span></div></header>
+<nav><div class="wrap"><a href="#timer">タイマー</a><a href="#log">記録</a><a href="#history">履歴</a><a href="#menu">メニュー管理</a></div></nav>
+<main>
+
+<style>
+.tgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;margin-top:14px}
+@media(max-width:820px){.tgrid{grid-template-columns:minmax(0,1fr)}}
+.court{background:var(--court);border-radius:18px;padding:16px}
+.cin{border:3px solid rgba(255,255,255,.85);min-height:300px;display:grid;place-items:center;align-content:center;color:#fff;text-align:center;padding:16px;
+background:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.4)) 50% 0/3px 100% no-repeat,linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,.28)) 26% 0/2px 100% no-repeat,linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,.28)) 74% 0/2px 100% no-repeat,linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,.28)) 50% 50%/48% 2px no-repeat}
+#phase{font-weight:900;font-size:18px;background:var(--court);padding:0 10px}
+#disp{font-size:clamp(76px,15vw,150px);font-weight:700;line-height:1;background:var(--court);padding:0 8px;margin:6px 0}
+#sub{font-size:15px;background:var(--court);padding:0 8px;min-height:24px}
+.cin.work #phase{color:#ffd166}.cin.rest #phase{color:#9ad1ff}.cin.done{animation:fl .5s 4}
+@keyframes fl{50%{background-color:var(--acc)}}
+.side{display:grid;gap:16px;align-content:start}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.pre button{min-width:60px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.btns button{min-height:56px;font-size:18px}
+#laps{margin:0;padding-left:28px;max-height:180px;overflow:auto;font-size:18px}#laps:empty{display:none}
+#tMsg,#lMsg,#mMsg{font-size:14px;color:var(--acct);min-height:20px;margin-top:6px}
+</style>
+<section id="timer"><div class="wrap">
+<div class="seg" id="tmode" role="group" aria-label="計測モード"><button data-m="cd" aria-pressed="true">タイマー</button><button data-m="iv" aria-pressed="false">インターバル</button><button data-m="sw" aria-pressed="false">ストップウォッチ</button></div>
+<div class="tgrid">
+<div class="court"><div class="cin" id="cin"><div id="phase">タイマー</div><div id="disp" class="num">05:00</div><div id="sub"></div></div></div>
+<div class="side">
+<div class="box" id="cdset"><label>時間を選ぶ</label><div class="pre" id="pre"></div>
+<div class="g3"><div><label for="cdM">分</label><input id="cdM" type="number" inputmode="numeric" min="0" max="180" value="25"></div><div><label for="cdS">秒</label><input id="cdS" type="number" inputmode="numeric" min="0" max="59" value="0"></div><div style="align-self:end"><button id="cdSet" style="width:100%">セット</button></div></div></div>
+<div class="box" id="ivset" hidden><label>運動・休憩・セット数</label>
+<div class="g3"><div><label for="ivWm">運動（分）</label><input id="ivWm" type="number" inputmode="numeric" min="0" value="5"></div><div><label for="ivWs">運動（秒）</label><input id="ivWs" type="number" inputmode="numeric" min="0" max="59" value="0"></div><div><label for="ivS">セット</label><input id="ivS" type="number" inputmode="numeric" min="1" value="4"></div>
+<div><label for="ivRm">休憩（分）</label><input id="ivRm" type="number" inputmode="numeric" min="0" value="1"></div><div><label for="ivRs">休憩（秒）</label><input id="ivRs" type="number" inputmode="numeric" min="0" max="59" value="0"></div></div>
+<p class="mute" style="margin-top:8px">運動と休憩が自動で切り替わり、そのたびに音が鳴ります。</p></div>
+<div class="btns"><button class="p" id="go">スタート</button><button id="lap" hidden>ラップ</button><button id="rst">リセット</button></div>
+<ol id="laps" class="num"></ol>
+<div class="box"><label for="tItem">計った時間を記録に追加</label><div class="row"><select id="tItem" style="flex:1 1 180px"></select><button id="tAdd">記録に追加</button></div><p id="tMsg"></p></div>
+</div></div></div></section>
+
+<style>
+.lhead{display:flex;gap:14px;flex-wrap:wrap;align-items:end;justify-content:space-between;margin-bottom:14px}
+.tot{background:var(--court);color:#fff;border-radius:14px;padding:10px 18px;text-align:right}.tot b{font-size:44px;line-height:1}.tot span{display:block;font-size:13px}
+.prev{border-left:4px solid var(--acc);background:var(--card);padding:10px 14px;border-radius:0 10px 10px 0;margin-bottom:14px}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.cat h3{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px;align-items:baseline}.cat h3 small{color:var(--acct);font-size:15px;white-space:nowrap}
+.it{display:grid;grid-template-columns:minmax(0,1fr) 92px 28px;gap:8px;align-items:center;padding:3px 0}.it span:last-child{font-size:13px;color:var(--mute)}
+.it input{text-align:right}.it small{display:block;font-size:13px;color:var(--mute);line-height:1.4}
+.simple .cat{display:grid;grid-template-columns:minmax(0,1fr) 92px 28px;gap:8px;align-items:center}.simple .cat h3{margin:0}
+.pdca{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:20px}
+.pdca textarea{min-height:76px;resize:vertical}
+.hh label{color:var(--acct)}
+</style>
+<section id="log"><div class="wrap">
+<div class="lhead"><div><h2>練習を記録する</h2><div class="row"><div style="width:180px"><label for="lDate">日付</label><input id="lDate" type="date"></div><div><label>記録の形式</label><div class="seg" id="lmode" role="group" aria-label="記録の形式"><button data-m="simple" aria-pressed="true">簡易版</button><button data-m="detail" aria-pressed="false">詳細版</button></div></div></div></div>
+<div class="tot"><b class="num" id="ltot">0</b> 分<span id="ltot2">合計</span></div></div>
+<div class="prev" id="prev" hidden></div>
+<p class="mute" id="lhint" style="margin-bottom:10px"></p>
+<div id="form"></div>
+<div class="pdca">
+<div><label for="fPlan">今日のテーマ・目標（Plan）</label><textarea id="fPlan" placeholder="例：セカンドサーブを10本中8本入れる"></textarea></div>
+<div><label for="fGood">できたこと（Check）</label><textarea id="fGood"></textarea></div>
+<div><label for="fIssue">課題（Check）</label><textarea id="fIssue"></textarea></div>
+<div><label for="fNext">次回やること（Act）</label><textarea id="fNext" placeholder="次に記録するとき上に表示されます"></textarea></div>
+<div class="hh"><label for="fHh">ケガ・ヒヤリハット</label><textarea id="fHh" placeholder="例：ボールを踏みそうになった／手首に違和感"></textarea></div>
+</div>
+<div class="row" style="margin-top:16px"><button class="p" id="save">この内容で保存</button><button id="clr">入力をクリア</button></div><p id="lMsg"></p>
+</div></section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 20px}@media(max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stats div{border-top:4px solid var(--court);padding-top:6px}.stats b{font-size:44px;line-height:1.05;display:block}.stats span{font-size:13px;color:var(--mute)}
+.h2c{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}@media(max-width:760px){.h2c{grid-template-columns:minmax(0,1fr)}}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bar i{display:block;height:14px;background:var(--court);border-radius:4px}.bar b{text-align:right}
+.cols{display:flex;align-items:flex-end;gap:4px;height:140px;border-bottom:1px solid var(--line)}
+.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mute)}
+.cols i{display:block;width:100%;background:var(--acc);border-radius:3px 3px 0 0;min-height:1px}
+.clab{display:flex;gap:4px;font-size:11px;color:var(--mute)}.clab span{flex:1;text-align:center}
+.rec{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}
+.rh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.rh b{font-size:28px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips span{background:var(--card);border-radius:20px;padding:2px 10px;font-size:13px}
+.rec dl{margin:6px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px}.rec dt{color:var(--mute)}.rec dd{margin:0;white-space:pre-wrap}.rec .warn{color:var(--acct);font-weight:700}
+details summary{cursor:pointer;font-size:14px;color:var(--mute);min-height:32px}
+</style>
+<section id="history"><div class="wrap">
+<div class="row" style="justify-content:space-between"><h2>練習の履歴</h2><button id="csv" class="s">CSVをコピー</button></div>
+<div class="stats" id="stats"></div>
+<div class="h2c"><div><h3>直近14日の練習時間</h3><div id="cols" style="margin-top:10px"></div></div><div><h3>直近30日 カテゴリ別</h3><div id="bars" style="margin-top:6px"></div></div></div>
+<h3 style="margin-top:28px">記録一覧</h3><div id="recs"></div>
+<textarea id="csvOut" hidden readonly style="margin-top:10px;min-height:120px"></textarea>
+</div></section>
+
+<style>
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;margin-top:14px}
+.mc{background:var(--card);border-radius:14px;padding:12px 14px}.mc h3{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.mc ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}.mc li{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:2px 4px 2px 10px;font-size:14px;display:flex;align-items:center;gap:4px}
+.mc li.c{border-color:var(--acc)}.mc .cf{color:#fff!important;background:var(--acc)!important;border-radius:14px}.mc h3 .hb button{min-height:36px;font-size:13px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 10px}
+.hl{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}.hl li{border:1px dashed var(--line);border-radius:20px;padding:2px 4px 2px 10px;font-size:14px;display:flex;align-items:center;gap:6px}.hl button{min-height:30px;font-size:13px;padding:0 10px;border-radius:14px}.mc li button{min-height:28px;padding:0 8px;border:0;background:none;color:var(--acct)}
+.adds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:12px}
+</style>
+<section id="menu"><div class="wrap"><h2>メニュー管理</h2><p class="mute">練習やカテゴリの追加・削除ができます。×を押すと確認が出ます。オレンジ枠は自分で追加したメニューです。</p>
+<div class="adds">
+<div class="box"><label for="mCat">カテゴリ</label><select id="mCat"></select><label for="mName" style="margin-top:8px">練習の名前</label><div class="row"><input id="mName" style="flex:1 1 160px" placeholder="例：前衛アタック止め"><button class="p" id="mAdd">追加</button></div></div>
+<div class="box"><label for="cName">新しいカテゴリ</label><div class="row"><input id="cName" style="flex:1 1 160px" placeholder="例：チーム練習"><button id="cAdd">カテゴリ追加</button></div></div>
+</div><p id="mMsg"></p><div class="mg" id="mList"></div>
+<div class="box" id="mHid" hidden style="margin-top:16px"><label>削除したメニュー（最初から入っていたもの）</label><ul id="mHidL" class="hl"></ul></div></div></section>
+</main>
+
+<script>
+{
+const DEF=[
+{id:'ft',n:'フットワーク・フィジカル',items:[
+ {id:'ft1',n:'ラダー',m:5},
+ {id:'ft2',n:'前後ダッシュ',iv:[30,30,6]},
+ {id:'ft3',n:'サイドステップ',iv:[20,20,5]},
+ {id:'ft4',n:'体幹トレーニング',iv:[30,15,6]},
+ {id:'ft6',n:'反復横跳び',iv:[20,40,3]}]},
+{id:'ba',n:'基礎練習',items:['両手ボールキャッチ','横向いて片手ボールキャッチ','素振り','壁打ち']},
+{id:'st',n:'ストローク練習',items:['ショートボール','トス打ち','乱打','一本打ち','三本打ち','振り回し']},
+{id:'vo',n:'前衛練習',items:['バウンドボレーボレー','ノーバウンドボレーボレー','正面ボレー','ポーチボレー','ローボレー','スマッシュ','３本取り']},
+{id:'sv',n:'サーブ練習',items:[
+ {n:'トスアップ練習',m:3},
+ {n:'セカンドサーブ確率練習',m:10},
+ {n:'コース狙い（ターゲット）',m:10},
+ {n:'カットサーブ',m:5},
+ {n:'ルーティン付きサーブ',m:5},
+ {n:'サーブ練習（その他）'}]},
+{id:'rc',n:'レシーブ練習',items:[
+ {n:'3コース打ち分け',m:10},
+ {n:'セカンドサーブ攻撃',m:5},
+ {n:'カットサーブ対応',m:5},
+ {n:'ロブレシーブ',m:5},
+ {n:'スプリットステップ練習',m:3},
+ {n:'レシーブ練習（その他）'}]},
+{id:'gm',n:'実戦練習',items:['サーブ＆レシーブ練習','形式練習','練習試合']}];
+
+const LS='stn-v1',LSD='stn-draft-v1';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const WD='日月火水木金土';
+const hm=m=>m<60?m+'分':Math.floor(m/60)+'時間'+(m%60?m%60+'分':'');
+const newDraft=()=>({date:today(),mode:'simple',cm:{},im:{},plan:'',good:'',issue:'',next:'',hh:''});
+
+let S={records:[],custom:{cats:[],items:[]}};
+let D=newDraft();
+try{const s=JSON.parse(localStorage.getItem(LS));if(s){S.records=s.records||[];S.custom=s.custom||S.custom}}catch(e){}
+S.custom.hidden=S.custom.hidden||[];
+try{const d=JSON.parse(localStorage.getItem(LSD));if(d)D=Object.assign(newDraft(),d)}catch(e){}
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const dSave=()=>{try{localStorage.setItem(LSD,JSON.stringify(D))}catch(e){}};
+
+/* cloud storage (falls back to this device) */
+let db=null,base='';
+const setSync=t=>$('sync').textContent=t;
+async function put(r){lsSave();if(!db)return;try{await db.doc(base+'/'+r.id).set(r);if(r.kind==='rec'&&!r.sync){r.sync=true;lsSave()}}catch(e){setSync('保存エラー（この端末には保存済み）')}}
+async function del(id){lsSave();if(!db)return;try{await db.doc(base+'/'+id).delete()}catch(e){}}
+const putCustom=()=>put({kind:'custom',id:'custom',cats:S.custom.cats,items:S.custom.items,hidden:S.custom.hidden});
+async function initDb(){
+ try{
+  if(!window.claude||!claude.use)return;
+  const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!d||!u)return;const id=await u.id();if(!id)return;
+  db=d;base='data/users/'+id;
+  const snap=await db.collection(base).get();
+  const recs=[],have=new Set();let cu=null;
+  snap.docs.forEach(s=>{const v=Object.assign({},s.data());if(v.kind==='rec'){v.sync=true;recs.push(v);have.add(v.id)}else if(v.kind==='custom')cu=v});
+  for(const r of S.records)if(!have.has(r.id)&&!r.sync){recs.push(r);put(r)}
+  S.records=recs;
+  if(cu)S.custom={cats:cu.cats||[],items:cu.items||[],hidden:cu.hidden||[]};else if(S.custom.cats.length||S.custom.items.length||S.custom.hidden.length)putCustom();
+  lsSave();setSync('アカウントに保存（他の端末でも見られます）');renderAll();
+ }catch(e){setSync('この端末に保存')}
+}
+
+function cats(all){
+ const cs=DEF.map(c=>({id:c.id,n:c.n,items:c.items.map((x,i)=>Object.assign({id:c.id+i},typeof x==='string'?{n:x}:x))}));
+ S.custom.cats.forEach(c=>cs.push({id:c.id,n:c.n,custom:true,items:[]}));
+ S.custom.items.forEach(it=>{const c=cs.find(x=>x.id===it.c);if(c)c.items.push({id:it.id,n:it.n,custom:true})});
+ if(all)return cs;const H=new Set(S.custom.hidden);
+ return cs.filter(c=>!H.has(c.id)).map(c=>Object.assign({},c,{items:c.items.filter(i=>!H.has(i.id))}));
+}
+const findItem=id=>{for(const c of cats()){const i=c.items.find(x=>x.id===id);if(i)return{c,i}}return null};
+
+/* ---------- routing ---------- */
+const TABS=['timer','log','history','menu'];
+function route(){const h=location.hash.slice(1),t=TABS.includes(h)?h:'timer';
+ document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id===t));
+ document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(t==='history')renderHistory();window.scrollTo(0,0)}
+addEventListener('hashchange',route);
+
+/* ---------- timer ---------- */
+const T={m:'cd',run:false,ph:0,phases:[{t:'run',ms:1500000}],left:1500000,end:0,sw:0,swStart:0,laps:[],h:0};
+let ac=null;
+function beep(f=880,n=1,len=.18){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();for(let k=0;k<n;k++){const o=ac.createOscillator(),g=ac.createGain(),t0=ac.currentTime+k*(len+.08);o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,t0);g.gain.exponentialRampToValueAtTime(.001,t0+len);o.start(t0);o.stop(t0+len)}}catch(e){}try{navigator.vibrate&&navigator.vibrate(200*n)}catch(e){}}
+const fmt=(ms,tenth)=>{ms=Math.max(0,ms);const s=tenth?Math.floor(ms/1000):Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;let r=(h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(x).padStart(2,'0');if(tenth)r+='.'+Math.floor(ms%1000/100);return r};
+function elapsed(){if(T.m==='sw')return T.sw+(T.run?Date.now()-T.swStart:0);let e=0;for(let i=0;i<T.ph&&i<T.phases.length;i++)e+=T.phases[i].ms;if(T.ph<T.phases.length)e+=T.phases[T.ph].ms-T.left;return e}
+function draw(){
+ const cin=$('cin');cin.classList.remove('work','rest');
+ if(T.m==='sw'){$('disp').textContent=fmt(elapsed(),1);$('phase').textContent='ストップウォッチ';$('sub').textContent=T.laps.length?'ラップ '+T.laps.length:'';return}
+ $('disp').textContent=fmt(T.left);
+ if(T.m==='iv'){const p=T.phases[Math.min(T.ph,T.phases.length-1)],sets=T.phases.filter(x=>x.t==='work').length,cur=T.phases.slice(0,T.ph+1).filter(x=>x.t==='work').length;
+  if(T.ph>=T.phases.length){$('phase').textContent='おつかれさま！';$('sub').textContent='全'+sets+'セット完了'}else{cin.classList.add(p.t);$('phase').textContent=p.t==='work'?'運動':'休憩';$('sub').textContent='セット '+Math.min(cur,sets)+' / '+sets}}
+ else{$('phase').textContent=T.ph>=1?'時間です！':'タイマー';$('sub').textContent=T.ph>=1?'':'設定 '+fmt(T.phases[0].ms)}
+}
+function tick(){
+ if(T.m!=='sw'&&T.run){T.left=T.end-Date.now();
+  if(T.left<=0){T.ph++;
+   if(T.ph<T.phases.length){T.left=T.phases[T.ph].ms;T.end=Date.now()+T.left;beep(T.phases[T.ph].t==='work'?988:660,2)}
+   else{T.left=0;T.run=false;clearInterval(T.h);beep(880,3,.3);$('go').textContent='スタート';const c=$('cin');c.classList.remove('done');void c.offsetWidth;c.classList.add('done')}}}
+ draw()}
+function build(){
+ if(T.m==='cd'){const ms=((+$('cdM').value||0)*60+(+$('cdS').value||0))*1000;T.phases=[{t:'run',ms:Math.max(ms,1000)}]}
+ else if(T.m==='iv'){const w=Math.max(5,(+$('ivWm').value||0)*60+(+$('ivWs').value||0))*1000,r=Math.max(0,(+$('ivRm').value||0)*60+(+$('ivRs').value||0))*1000,n=Math.max(1,+$('ivS').value||1);T.phases=[];for(let i=0;i<n;i++){T.phases.push({t:'work',ms:w});if(r&&i<n-1)T.phases.push({t:'rest',ms:r})}}
+ T.ph=0;T.left=T.phases[0]?T.phases[0].ms:0}
+function reset(){T.run=false;clearInterval(T.h);$('go').textContent='スタート';$('cin').classList.remove('done');if(T.m==='sw'){T.sw=0;T.laps=[];$('laps').innerHTML=''}else build();draw()}
+function setMode(m){T.m=m;document.querySelectorAll('#tmode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('cdset').hidden=m!=='cd';$('ivset').hidden=m!=='iv';$('lap').hidden=m!=='sw';reset()}
+$('tmode').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+$('pre').innerHTML=[1,3,5,10,15,20,25,30].map(m=>`<button class="s" data-m="${m}">${m}分</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('cdM').value=b.dataset.m;$('cdS').value=0;reset()});
+$('cdSet').addEventListener('click',reset);['ivWm','ivWs','ivRm','ivRs','ivS'].forEach(id=>$(id).addEventListener('change',()=>{if(!T.run)reset()}));
+$('go').addEventListener('click',()=>{
+ beep(0,0);
+ if(T.run){T.run=false;clearInterval(T.h);if(T.m==='sw')T.sw+=Date.now()-T.swStart;$('go').textContent='再開';draw();return}
+ if(T.m==='sw'){T.swStart=Date.now()}else{if(T.ph>=T.phases.length)build();T.end=Date.now()+T.left;$('cin').classList.remove('done')}
+ T.run=true;$('go').textContent='一時停止';T.h=setInterval(tick,T.m==='sw'?100:200);tick()});
+$('rst').addEventListener('click',reset);
+$('lap').addEventListener('click',()=>{if(T.m!=='sw')return;const e=elapsed(),prev=T.laps.length?T.laps[T.laps.length-1]:0;T.laps.push(e);$('laps').insertAdjacentHTML('beforeend',`<li>${fmt(e-prev,1)}　<span class="mute">（${fmt(e,1)}）</span></li>`);draw()});
+function itemOptions(sel){return cats().map(c=>`<optgroup label="${esc(c.n)}">${c.items.map(i=>`<option value="${esc(i.id)}"${i.id===sel?' selected':''}>${esc(i.n)}</option>`).join('')}</optgroup>`).join('')}
+$('tItem').addEventListener('change',()=>{const f=findItem($('tItem').value);if(!f||T.run)return;const i=f.i;
+ if(i.iv){$('ivWm').value=Math.floor(i.iv[0]/60);$('ivWs').value=i.iv[0]%60;$('ivRm').value=Math.floor(i.iv[1]/60);$('ivRs').value=i.iv[1]%60;$('ivS').value=i.iv[2];setMode('iv');$('tMsg').textContent=`おすすめ：${i.iv[0]}秒×${i.iv[2]}本（休憩${i.iv[1]}秒）をセットしました。`}
+ else if(i.m){$('cdM').value=i.m;$('cdS').value=0;setMode('cd');$('tMsg').textContent=`おすすめ：${i.m}分をセットしました。`}
+ else $('tMsg').textContent=''});
+$('tAdd').addEventListener('click',()=>{
+ const e=elapsed();if(e<30000){$('tMsg').textContent='30秒以上計ってから追加してください。';return}
+ const min=Math.max(1,Math.round(e/60000)),f=findItem($('tItem').value);if(!f)return;
+ D.im[f.i.id]=(+D.im[f.i.id]||0)+min;D.cm[f.c.id]=(+D.cm[f.c.id]||0)+min;dSave();renderForm();
+ $('tMsg').textContent=`「${f.i.n}」に${min}分を追加しました（記録タブで保存してください）。`});
+
+/* ---------- log ---------- */
+function renderForm(){
+ const cs=cats();$('lDate').value=D.date;
+ document.querySelectorAll('#lmode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===D.mode));
+ ['plan','good','issue','next','hh'].forEach(k=>$('f'+k[0].toUpperCase()+k.slice(1)).value=D[k]||'');
+ const f=$('form');
+ if(D.mode==='simple'){f.className='cats simple';$('lhint').textContent='カテゴリごとに、だいたいの練習時間（分）を入れます。';
+  f.innerHTML=cs.map(c=>`<div class="cat"><h3>${esc(c.n)}</h3><input type="number" inputmode="numeric" min="0" step="5" data-c="${esc(c.id)}" value="${+D.cm[c.id]||''}" aria-label="${esc(c.n)}（分）"><span class="mute">分</span></div>`).join('')}
+ else{f.className='cats';$('lhint').textContent='メニューごとに分数を入れると、カテゴリの合計（例：ストローク練習の合計）が自動で出ます。';
+  f.innerHTML=cs.map(c=>`<div class="cat"><h3>${esc(c.n)}<small>合計 <span id="ct-${esc(c.id)}" class="num">0</span>分</small></h3>${c.items.length?c.items.map(i=>`<div class="it"><span>${esc(i.n)}</span><input type="number" inputmode="numeric" min="0" step="5" data-i="${esc(i.id)}" data-c="${esc(c.id)}" value="${+D.im[i.id]||''}" aria-label="${esc(i.n)}（分）"><span>分</span></div>`).join(''):'<p class="mute">メニュー管理で練習を追加できます</p>'}</div>`).join('')}
+ totals();renderPrev()}
+function totals(){
+ const cs=cats();let t=0;
+ if(D.mode==='simple')cs.forEach(c=>t+=+D.cm[c.id]||0);
+ else cs.forEach(c=>{const s=c.items.reduce((a,i)=>a+(+D.im[i.id]||0),0);t+=s;const el=$('ct-'+c.id);if(el)el.textContent=s});
+ $('ltot').textContent=t;$('ltot2').textContent=t>=60?'合計（'+hm(t)+'）':'合計';return t}
+function renderPrev(){const p=S.records.filter(r=>r.date<D.date&&r.next).sort((a,b)=>a.date<b.date?1:-1)[0];const el=$('prev');
+ if(!p){el.hidden=true;return}el.hidden=false;el.innerHTML=`<b>前回（${esc(p.date)}）の「次回やること」</b><br>${esc(p.next)}`}
+$('form').addEventListener('input',e=>{const t=e.target;if(t.dataset.i)D.im[t.dataset.i]=t.value===''?'':Math.max(0,+t.value);else if(t.dataset.c)D.cm[t.dataset.c]=t.value===''?'':Math.max(0,+t.value);dSave();totals()});
+$('lmode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.m===D.mode)return;
+ if(b.dataset.m==='simple')cats().forEach(c=>{const s=c.items.reduce((a,i)=>a+(+D.im[i.id]||0),0);if(s>0)D.cm[c.id]=s});
+ D.mode=b.dataset.m;dSave();renderForm()});
+$('lDate').addEventListener('change',e=>{D.date=e.target.value||today();dSave();renderPrev()});
+['Plan','Good','Issue','Next','Hh'].forEach(k=>$('f'+k).addEventListener('input',e=>{D[k.toLowerCase()]=e.target.value;dSave()}));
+$('save').addEventListener('click',()=>{
+ const cs=cats(),byCat=[],lines=[];
+ if(D.mode==='simple')cs.forEach(c=>{const m=+D.cm[c.id]||0;if(m>0)byCat.push({c:c.n,m})});
+ else cs.forEach(c=>{let s=0;c.items.forEach(i=>{const m=+D.im[i.id]||0;if(m>0){lines.push({c:c.n,n:i.n,m});s+=m}});if(s>0)byCat.push({c:c.n,m:s})});
+ const total=byCat.reduce((a,x)=>a+x.m,0);
+ if(!total){$('lMsg').textContent='練習時間を1つ以上入れてください。';return}
+ const id=D.editId||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+ const r={kind:'rec',id,date:D.date,mode:D.mode,byCat,lines,total,plan:D.plan,good:D.good,issue:D.issue,next:D.next,hh:D.hh,cm:D.cm,im:D.im,at:new Date().toISOString()};
+ S.records=S.records.filter(x=>x.id!==id);S.records.push(r);put(r);
+ D=newDraft();dSave();renderForm();$('lMsg').textContent=`${r.date} の練習（合計${hm(total)}）を保存しました。`});
+$('clr').addEventListener('click',()=>{const d=D.date;D=newDraft();D.date=d;dSave();renderForm();$('lMsg').textContent='入力をクリアしました。'});
+
+/* ---------- history ---------- */
+let pendingDel='';
+function renderHistory(){
+ const R=S.records.slice().sort((a,b)=>a.date===b.date?(a.at<b.at?1:-1):(a.date<b.date?1:-1));
+ const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),wk=new Date(t0);wk.setDate(t0.getDate()-((t0.getDay()+6)%7));
+ const ms=ds(new Date(now.getFullYear(),now.getMonth(),1)),wks=ds(wk);
+ const sum=a=>a.reduce((x,r)=>x+r.total,0),mon=R.filter(r=>r.date>=ms),days=new Set(mon.map(r=>r.date)).size;
+ $('stats').innerHTML=[[sum(R.filter(r=>r.date>=wks)),'今週の練習（分）'],[sum(mon),'今月の練習（分）'],[days,'今月の練習日数'],[R.length?Math.round(sum(R)/R.length):0,'1回あたり平均（分）']].map(([v,l])=>`<div><b class="num">${v}</b><span>${l}</span></div>`).join('');
+ const dayArr=[];for(let i=13;i>=0;i--){const d=new Date(t0);d.setDate(t0.getDate()-i);dayArr.push(d)}
+ const per=dayArr.map(d=>sum(R.filter(r=>r.date===ds(d)))),mx=Math.max(60,...per);
+ $('cols').innerHTML=`<div class="cols">${per.map(v=>`<div>${v||''}<i style="height:${v/mx*100}%"></i></div>`).join('')}</div><div class="clab">${dayArr.map(d=>`<span>${d.getDate()}<br>${WD[d.getDay()]}</span>`).join('')}</div>`;
+ const d30=new Date(t0);d30.setDate(t0.getDate()-29);const s30=ds(d30),cm={};
+ R.filter(r=>r.date>=s30).forEach(r=>r.byCat.forEach(x=>cm[x.c]=(cm[x.c]||0)+x.m));
+ const ent=Object.entries(cm).sort((a,b)=>b[1]-a[1]),bm=Math.max(1,...ent.map(e=>e[1]));
+ $('bars').innerHTML=ent.length?ent.map(([c,m])=>`<div class="bar"><span>${esc(c)}</span><i style="width:${m/bm*100}%"></i><b class="num">${hm(m)}</b></div>`).join(''):'<p class="mute">記録するとここにカテゴリ別の時間が出ます。</p>';
+ $('recs').innerHTML=R.length?R.map(r=>{const d=pd(r.date);
+  const notes=[['テーマ',r.plan],['できたこと',r.good],['課題',r.issue],['次回',r.next]].filter(x=>x[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')+(r.hh?`<dt class="warn">ヒヤリハット</dt><dd class="warn">${esc(r.hh)}</dd>`:'');
+  return `<div class="rec"><div class="rh"><span><b class="num">${esc(r.date.slice(5).replace('-','/'))}</b>（${WD[d.getDay()]}）<span class="mute">${r.mode==='detail'?'詳細':'簡易'}</span></span><span><b class="num">${r.total}</b>分 <span class="mute">${r.total>=60?'（'+hm(r.total)+'）':''}</span></span></div>
+  <div class="chips">${r.byCat.map(x=>`<span>${esc(x.c)} ${x.m}分</span>`).join('')}</div>
+  ${r.lines&&r.lines.length?`<details><summary>メニュー別の内訳</summary><div class="chips">${r.lines.map(x=>`<span>${esc(x.n)} ${x.m}分</span>`).join('')}</div></details>`:''}
+  ${notes?`<dl>${notes}</dl>`:''}
+  <div class="row" style="margin-top:8px"><button class="s" data-ed="${esc(r.id)}">編集</button><button class="s" data-del="${esc(r.id)}">${pendingDel===r.id?'本当に削除する':'削除'}</button></div></div>`}).join(''):'<p class="mute" style="margin-top:8px">まだ記録がありません。「記録」タブから保存するとここに並びます。</p>';
+}
+$('recs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.del){if(pendingDel!==b.dataset.del){pendingDel=b.dataset.del;renderHistory();return}S.records=S.records.filter(r=>r.id!==pendingDel);del(pendingDel);pendingDel='';renderHistory();return}
+ if(b.dataset.ed){const r=S.records.find(x=>x.id===b.dataset.ed);if(!r)return;D=Object.assign(newDraft(),{date:r.date,mode:r.mode,cm:Object.assign({},r.cm),im:Object.assign({},r.im),plan:r.plan,good:r.good,issue:r.issue,next:r.next,hh:r.hh,editId:r.id});dSave();renderForm();location.hash='log';$('lMsg').textContent='編集中です。保存すると上書きされます。'}});
+$('csv').addEventListener('click',async()=>{
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['日付','形式','カテゴリ','メニュー','分','テーマ','できたこと','課題','次回','ヒヤリハット']];
+ S.records.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(r=>{const L=r.lines&&r.lines.length?r.lines:r.byCat.map(x=>({c:x.c,n:'',m:x.m}));L.forEach((x,i)=>rows.push([r.date,r.mode==='detail'?'詳細':'簡易',x.c,x.n,x.m,...(i?['','','','','']:[r.plan,r.good,r.issue,r.next,r.hh])]))});
+ const txt=rows.map(r=>r.map(q).join(',')).join('\n'),o=$('csvOut');o.value=txt;
+ try{await navigator.clipboard.writeText(txt);$('csv').textContent='コピーしました';o.hidden=true}catch(e){o.hidden=false;o.select();$('csv').textContent='下の欄から全選択してコピー'}
+ setTimeout(()=>$('csv').textContent='CSVをコピー',2500)});
+
+/* ---------- menu ---------- */
+let mPend='';
+function renderMenu(){
+ const cs=cats(),H=new Set(S.custom.hidden);$('mCat').innerHTML=cs.map(c=>`<option value="${esc(c.id)}">${esc(c.n)}</option>`).join('');
+ const x=(id,n,k)=>mPend===k+id?`<button class="cf" data-${k}="${esc(id)}">${n?'削除する？':'カテゴリごと削除する？'}</button>`:`<button data-${k}="${esc(id)}" aria-label="削除">${n?'×':'カテゴリ削除'}</button>`;
+ $('mList').innerHTML=cs.map(c=>`<div class="mc"><h3>${esc(c.n)}<span class="hb">${x(c.id,0,'dc')}</span></h3><ul>${c.items.map(i=>`<li${i.custom?' class="c"':''}>${esc(i.n)}${x(i.id,1,'di')}</li>`).join('')||'<li>（まだありません）</li>'}</ul></div>`).join('');
+ const hid=[];cats(1).forEach(c=>{if(H.has(c.id))hid.push({id:c.id,n:c.n+'（カテゴリ）'});else c.items.forEach(i=>{if(H.has(i.id))hid.push({id:i.id,n:i.n+'（'+c.n+'）'})})});
+ $('mHid').hidden=!hid.length;$('mHidL').innerHTML=hid.map(h=>`<li>${esc(h.n)}<button data-rs="${esc(h.id)}">戻す</button></li>`).join('')}
+$('mAdd').addEventListener('click',()=>{const n=$('mName').value.trim();if(!n){$('mMsg').textContent='練習の名前を入れてください。';return}
+ S.custom.items.push({id:'x'+Date.now().toString(36),c:$('mCat').value,n:n.slice(0,40)});putCustom();$('mName').value='';$('mMsg').textContent='「'+n+'」を追加しました。記録・タイマーで選べます。';renderAll()});
+$('cAdd').addEventListener('click',()=>{const n=$('cName').value.trim();if(!n){$('mMsg').textContent='カテゴリ名を入れてください。';return}
+ const id='k'+Date.now().toString(36);S.custom.cats.push({id,n:n.slice(0,30)});putCustom();$('cName').value='';renderAll();$('mCat').value=id;$('mMsg').textContent='カテゴリ「'+n+'」を追加しました。続けて練習を追加できます。'});
+$('mList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ const k=b.dataset.di?'di':b.dataset.dc?'dc':'',id=b.dataset[k];if(!k)return;
+ if(mPend!==k+id){mPend=k+id;renderMenu();return}mPend='';
+ const isC=S.custom.cats.some(c=>c.id===id)||S.custom.items.some(i=>i.id===id);
+ if(k==='di'){if(isC)S.custom.items=S.custom.items.filter(i=>i.id!==id);else S.custom.hidden.push(id)}
+ else{if(isC){S.custom.cats=S.custom.cats.filter(c=>c.id!==id);S.custom.items=S.custom.items.filter(i=>i.c!==id)}else S.custom.hidden.push(id)}
+ putCustom();renderAll();$('mMsg').textContent=isC?'削除しました（保存済みの記録はそのまま残ります）。':'削除しました。下の「削除したメニュー」から戻せます。'});
+$('mHidL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.custom.hidden=S.custom.hidden.filter(h=>h!==b.dataset.rs);putCustom();renderAll();$('mMsg').textContent='元に戻しました。'});
+
+function renderAll(){const v=$('tItem').value;$('tItem').innerHTML=itemOptions(v||'st0');renderForm();renderMenu();renderHistory()}
+renderAll();setMode('cd');route();initDb();
+}
+</script>
+<script>
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+ addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+</script>
+</body></html>
